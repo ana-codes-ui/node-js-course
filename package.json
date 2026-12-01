@@ -1,0 +1,19 @@
+{
+  "name": "node-03-introduction-to-node",
+  "version": "^1.0.0",
+  "description": "Academy course: Introduction to Node.js",
+  "main": "index.js",
+  "scripts": {
+    "start": "node --env-file=.env script.js"
+  },
+  "keywords": [],
+  "author": "Anastasiia",
+  "license": "ISC",
+  "type": "module",
+  "config": {
+    "port": "8080"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2"
+  }
+}
