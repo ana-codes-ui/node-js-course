@@ -1,7 +1,7 @@
 import http from 'node:http';
-import fs from 'node:fs/promises';
+import fs from 'node:fs';
 
-const app = http.createServer(async (req, res) => {
+const app = http.createServer((req, res) => {
   const { method } = req;
 
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -66,13 +66,7 @@ const app = http.createServer(async (req, res) => {
           return;
         }
 
-        let doesFileExist = false;
-        try {
-          await fs.access(filename);
-          doesFileExist = true;
-        } catch (error) {
-          doesFileExist = false;
-        }
+        const doesFileExist = fs.existsSync(filename);
 
         if (operation === 'create') {
           if (text === null) {
@@ -82,15 +76,31 @@ const app = http.createServer(async (req, res) => {
           }
       
           if(doesFileExist) {
-            await fs.writeFile(filename, text);
-            res.writeHead(200, { 'Content-Type': 'text/html' });
-            res.end(`${filename} was updated`);
+            fs.writeFile(filename, text, (err) => {
+              if (err) {
+                res.writeHead(500, { 'Content-Type': 'text/html' });
+                res.end('Write failed');
+                return;
+              }
+
+              res.writeHead(200, { 'Content-Type': 'text/html' });
+              res.end(`${filename} was updated`);
+            });
+
             return;
           }
 
-          await fs.writeFile(filename, text);
-          res.writeHead(201, { 'Content-Type': 'text/html' });
-          res.end(`${filename || 'empty'} was created`);
+          fs.writeFile(filename, text, (err) => {
+            if (err) {
+              res.writeHead(500, { 'Content-Type': 'text/html' });
+              res.end('Write failed');
+              return;
+            }
+
+            res.writeHead(201, { 'Content-Type': 'text/html' });
+            res.end(`${filename || 'empty'} was created`);
+          });
+
           return;
         } else if (operation === 'read') {
           if(!doesFileExist) {
@@ -98,12 +108,22 @@ const app = http.createServer(async (req, res) => {
             res.end(`File not found`);
             return;
           }
-          const data = await fs.readFile(filename, 'utf8');
-          res.writeHead(200, { 'Content-Type': 'text/html' });
-          res.end(data);
+
+          fs.readFile(filename, 'utf8', (err, data) => {
+            if (err) {
+              res.writeHead(500, { 'Content-Type': 'text/html' });
+              res.end('Read failed');
+              return;
+            }
+
+            res.writeHead(200, { 'Content-Type': 'text/html' });
+            res.end(data);
+          });
+
           return;
         }
-        
+
+        return;
       default: 
         res.writeHead(404, { 'Content-Type': 'text/html' });
         res.end("Not found");
